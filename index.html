@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#090d16" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>VOLT FORGE — 16-Bit Energy Grid Incremental</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css?v=1" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Top Tactical Pixel Header -->
+      <header class="top-bar">
+        <div class="brand">
+          <div class="brand-emblem" aria-hidden="true">
+            <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+              <rect width="16" height="16" fill="#0d1526" />
+              <rect x="1" y="1" width="14" height="14" fill="#17243d" />
+              <rect x="2" y="2" width="12" height="12" fill="#0b1220" />
+              <rect x="8" y="2" width="3" height="3" fill="#fde047" />
+              <rect x="6" y="4" width="4" height="3" fill="#facc15" />
+              <rect x="4" y="7" width="8" height="2" fill="#ffffff" />
+              <rect x="6" y="9" width="4" height="3" fill="#38bdf8" />
+              <rect x="5" y="11" width="3" height="3" fill="#0284c7" />
+              <rect x="2" y="2" width="2" height="2" fill="#f59e0b" />
+              <rect x="12" y="2" width="2" height="2" fill="#f59e0b" />
+              <rect x="2" y="12" width="2" height="2" fill="#f59e0b" />
+              <rect x="12" y="12" width="2" height="2" fill="#f59e0b" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">VOLT FORGE</h1>
+            <p class="brand-sub">POWER GRID COMMAND · 16-BIT</p>
+          </div>
+        </div>
+
+        <div class="resource-strip">
+          <div class="stat-pill stat-energy">
+            <span class="stat-label">STORED ENERGY</span>
+            <span class="stat-value" id="hud-energy">0 J</span>
+          </div>
+          <div class="stat-pill stat-watts">
+            <span class="stat-label">GRID OUTPUT</span>
+            <span class="stat-value" id="hud-watts">0 W</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">PEAK OUTPUT</span>
+            <span class="stat-value" id="hud-peak">0 W</span>
+          </div>
+          <div
+            class="stat-pill stat-cores hidden"
+            id="hud-cores-pill"
+            title="Click to open Quantum R&amp;D Tech Tree"
+          >
+            <span class="stat-label">Q-CORES (TECH)</span>
+            <span class="stat-value" id="hud-cores">0</span>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button class="btn-icon btn-icon-img" id="btn-milestones" title="Energy Milestones">
+            <svg class="px-btn-ico" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect width="16" height="16" fill="#0f172a" />
+              <rect x="4" y="2" width="8" height="6" fill="#facc15" />
+              <rect x="5" y="3" width="6" height="4" fill="#fde047" />
+              <rect x="2" y="3" width="2" height="4" fill="#eab308" />
+              <rect x="12" y="3" width="2" height="4" fill="#eab308" />
+              <rect x="6" y="8" width="4" height="3" fill="#ca8a04" />
+              <rect x="4" y="11" width="8" height="3" fill="#92400e" />
+              <rect x="5" y="12" width="6" height="1" fill="#fde047" />
+            </svg>
+            <span>GOALS</span>
+          </button>
+          <button class="btn-icon" id="btn-music" title="Toggle 16-Bit Chiptune Music">BGM OFF</button>
+          <button class="btn-icon" id="btn-mute" title="Toggle Sound Effects">SFX ON</button>
+          <button class="btn-icon" id="btn-settings" title="Stats, Grid Records &amp; Options">STATS</button>
+        </div>
+      </header>
+
+      <!-- Main Workspace -->
+      <main class="main-layout">
+        <!-- Left: Tactical Demand Strip + Live 16-Bit Power Plant Canvas + Control Deck -->
+        <section class="viewport-column">
+          <!-- Dedicated Tactical Strip ABOVE the Canvas -->
+          <div class="tactical-strip" id="tactical-strip">
+            <!-- Megaproject Grid Demand Radar (Boss Equivalent) -->
+            <div class="demand-radar" id="demand-radar">
+              <div class="demand-radar-main">
+                <div class="demand-radar-top">
+                  <button class="btn-demand-nav" id="btn-demand-prev" title="Previous Megaproject">&lt;</button>
+                  <span class="demand-radar-name" id="demand-radar-name">RURAL MICROGRID</span>
+                  <button class="btn-demand-nav" id="btn-demand-next" title="Next Megaproject">&gt;</button>
+                </div>
+                <div class="demand-radar-mid">
+                  <span class="demand-radar-reward" id="demand-radar-reward">+10% GRID</span>
+                  <div class="demand-radar-bar">
+                    <div class="demand-radar-fill" id="demand-radar-fill" style="width: 0%"></div>
+                  </div>
+                  <span class="demand-radar-charge" id="demand-radar-charge">0 / 8.0 KJ</span>
+                </div>
+              </div>
+              <button class="btn-demand-channel" id="btn-demand-channel" title="Divert 50% of output to power this Megaproject">
+                CHANNEL
+              </button>
+            </div>
+
+            <!-- Live Grid Breakdown Card -->
+            <div class="grid-card" id="grid-card">
+              <div class="grid-header">
+                <span class="grid-title" id="grid-era-name">ERA I: MANUAL DYNAMO</span>
+                <span class="grid-mult" id="grid-total-mult">1.00x MULT</span>
+              </div>
+              <div class="grid-rows">
+                <div class="grid-row">
+                  <span>CRANK <strong id="grid-crank-pwr">1 J</strong></span>
+                  <span class="grid-amt" id="grid-rpm-mult">1.0x RPM</span>
+                </div>
+                <div class="grid-row">
+                  <span>CRIT <strong id="grid-crit-chance">5%</strong></span>
+                  <span class="grid-amt" id="grid-thermal-bonus">NOMINAL</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="canvas-wrapper" id="canvas-wrapper">
+            <canvas id="game-canvas"></canvas>
+
+            <!-- Live CRT Telemetry HUD -->
+            <div class="telemetry-hud">
+              <div class="tele-item">
+                <span class="tele-lbl">RPM</span>
+                <span class="tele-val" id="tele-rpm">0</span>
+              </div>
+              <div class="tele-item">
+                <span class="tele-lbl">CRANK/CL</span>
+                <span class="tele-val" id="tele-click">1 J</span>
+              </div>
+              <div class="tele-item">
+                <span class="tele-lbl">UNITS</span>
+                <span class="tele-val" id="tele-units">0</span>
+              </div>
+              <div class="tele-heat-wrap">
+                <div class="tele-heat-top">
+                  <span class="tele-lbl">CORE HEAT</span>
+                  <span class="tele-heat-pct" id="tele-heat-pct">0%</span>
+                </div>
+                <div class="heat-bar">
+                  <div class="heat-sweet-zone"></div>
+                  <div class="heat-fill" id="tele-heat-fill" style="width: 0%"></div>
+                </div>
+              </div>
+              <div class="tele-weather" id="tele-weather" title="Live weather & grid condition">
+                <span class="tele-lbl" id="weather-name">CALM GRID</span>
+                <span class="tele-val" id="weather-bonus">STEADY</span>
+              </div>
+            </div>
+
+            <!-- Overdrive Active Banner -->
+            <div class="overdrive-banner hidden" id="overdrive-banner">
+              ⚡ CAPACITOR OVERDRIVE ACTIVE — <span id="overdrive-timer">12.0s</span> ⚡
+            </div>
+
+            <!-- Milestone & Event Toast Container -->
+            <div class="toast-container" id="toast-container"></div>
+          </div>
+
+          <!-- Hazard Divider Strip -->
+          <div class="hazard-strip"></div>
+
+          <!-- Power Generator Control Deck -->
+          <div class="control-deck">
+            <button class="btn-crank" id="btn-crank">
+              <span class="crank-rpm-bar" id="crank-rpm-bar"></span>
+              <span class="crank-ico" aria-hidden="true">
+                <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+                  <rect width="16" height="16" fill="#0f172a" />
+                  <rect x="6" y="2" width="4" height="2" fill="#facc15" />
+                  <rect x="5" y="4" width="6" height="2" fill="#f59e0b" />
+                  <rect x="3" y="6" width="10" height="4" fill="#fbbf24" />
+                  <rect x="6" y="7" width="4" height="2" fill="#0f172a" />
+                  <rect x="7" y="10" width="2" height="4" fill="#94a3b8" />
+                  <rect x="5" y="13" width="6" height="2" fill="#64748b" />
+                </svg>
+              </span>
+              <span class="crank-text-wrap">
+                <span class="crank-label" id="crank-label">TURN CRANK</span>
+                <span class="crank-sub" id="crank-sub">+1 J / CLICK</span>
+              </span>
+              <span class="crank-hint">SPC</span>
+            </button>
+
+            <div class="throttle-control">
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="overclock-slider">TURBINE OVERCLOCK</label>
+                  <span class="slider-readout" id="overclock-val"><strong>100%</strong> · SAFE</span>
+                </div>
+                <input type="range" id="overclock-slider" min="100" max="175" value="100" step="5" />
+              </div>
+              <button class="btn-vent" id="btn-vent" title="Vent Core Heat immediately (Key: V)">
+                VENT HEAT [V]
+              </button>
+            </div>
+
+            <div class="mode-deck">
+              <div class="mode-control" id="mode-selector"></div>
+              <button class="btn-overdrive" id="btn-overdrive" title="Unleash Capacitor Overdrive (Key: E)">
+                <span class="overdrive-progress" id="overdrive-progress"></span>
+                <span class="overdrive-label" id="overdrive-label">OVERDRIVE 0%</span>
+              </button>
+            </div>
+
+            <div class="auto-control">
+              <button class="btn-auto" id="btn-auto" disabled>
+                <span class="auto-dot" id="auto-dot"></span>
+                <span id="auto-label">AUTO-CRANK: OFF</span>
+              </button>
+              <span class="auto-sub" id="auto-sub">UNLOCK IN CRANK TAB</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right: Upgrade Command Panel -->
+        <aside class="upgrade-panel">
+          <div class="panel-tabs" role="tablist">
+            <button class="tab-btn active" data-tab="generators" role="tab">
+              <span class="tab-ico" aria-hidden="true">
+                <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+                  <rect width="16" height="16" fill="#0f172a" />
+                  <rect x="2" y="9" width="12" height="5" fill="#475569" />
+                  <rect x="3" y="4" width="3" height="5" fill="#94a3b8" />
+                  <rect x="10" y="3" width="3" height="6" fill="#94a3b8" />
+                  <rect x="4" y="2" width="2" height="2" fill="#e2e8f0" />
+                  <rect x="11" y="1" width="2" height="2" fill="#e2e8f0" />
+                  <rect x="5" y="10" width="2" height="2" fill="#fde047" />
+                  <rect x="9" y="10" width="2" height="2" fill="#fde047" />
+                </svg>
+              </span>
+              <span>GENERATORS</span>
+              <span class="tab-dot hidden" id="dot-generators"></span>
+            </button>
+            <button class="tab-btn" data-tab="crank" role="tab">
+              <span class="tab-ico" aria-hidden="true">
+                <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+                  <rect width="16" height="16" fill="#0f172a" />
+                  <rect x="8" y="2" width="3" height="3" fill="#fde047" />
+                  <rect x="6" y="5" width="4" height="2" fill="#facc15" />
+                  <rect x="4" y="7" width="8" height="2" fill="#ffffff" />
+                  <rect x="6" y="9" width="4" height="2" fill="#38bdf8" />
+                  <rect x="5" y="11" width="3" height="3" fill="#0284c7" />
+                </svg>
+              </span>
+              <span>CRANK &amp; GRID</span>
+              <span class="tab-dot hidden" id="dot-crank"></span>
+            </button>
+            <button class="tab-btn" data-tab="lab" role="tab">
+              <span class="tab-ico" aria-hidden="true">
+                <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+                  <rect width="16" height="16" fill="#0f172a" />
+                  <rect x="6" y="2" width="4" height="3" fill="#94a3b8" />
+                  <rect x="5" y="5" width="6" height="3" fill="#38bdf8" />
+                  <rect x="3" y="8" width="10" height="5" fill="#22c55e" />
+                  <rect x="4" y="9" width="8" height="3" fill="#4ade80" />
+                  <rect x="5" y="10" width="2" height="1" fill="#ffffff" />
+                  <rect x="9" y="11" width="2" height="1" fill="#ffffff" />
+                </svg>
+              </span>
+              <span>TECH LAB</span>
+              <span class="tab-dot hidden" id="dot-lab"></span>
+            </button>
+          </div>
+
+          <!-- Active Category Specs Summary + Buy Multiplier & Auto-Buy -->
+          <div class="specs-bar">
+            <div class="specs-strip" id="specs-strip"></div>
+            <div class="specs-controls">
+              <button class="btn-buymult" id="btn-buymult" title="Cycle generator buy amount">BUY x1</button>
+              <button class="btn-autobuy hidden" id="btn-autobuy" title="Automatically purchase affordable upgrades">
+                AUTO-BUY: OFF
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Grid Contract Mission Strip -->
+          <div class="contract-card" id="contract-card">
+            <div class="contract-top">
+              <span class="contract-badge" id="contract-title">GRID CONTRACT</span>
+              <span class="contract-reward" id="contract-reward">+0 J</span>
+            </div>
+            <div class="contract-desc" id="contract-desc">Loading mission...</div>
+            <div class="contract-bar-wrap">
+              <div class="contract-bar">
+                <div class="contract-fill" id="contract-fill" style="width: 0%"></div>
+              </div>
+              <span class="contract-pct" id="contract-pct">0/0</span>
+            </div>
+          </div>
+
+          <!-- Upgrade / Generator Cards List -->
+          <div class="upgrade-list" id="upgrade-list"></div>
+
+          <!-- Grid Ascension (Prestige) Footer -->
+          <div class="prestige-bar" id="prestige-bar">
+            <div class="prestige-info">
+              <div class="prestige-title">GRID ASCENSION</div>
+              <div class="prestige-sub" id="prestige-sub">GENERATE 500 MJ FOR Q-CORES</div>
+            </div>
+            <div class="prestige-actions">
+              <button class="btn-tech" id="btn-tech-tree" title="Spend Quantum Cores on permanent Tech">TECH</button>
+              <button class="btn-prestige" id="btn-prestige" disabled>LOCKED</button>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <!-- Milestones Modal -->
+    <div class="modal-backdrop hidden" id="modal-milestones">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <h2>ENERGY MILESTONES</h2>
+          </div>
+          <button class="btn-close" data-close="modal-milestones">X</button>
+        </div>
+        <div class="modal-body" id="milestones-list"></div>
+      </div>
+    </div>
+
+    <!-- Quantum R&D Tech Tree Modal -->
+    <div class="modal-backdrop hidden" id="modal-techtree">
+      <div class="modal-card modal-lg">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <h2>QUANTUM CORE TECH TREE</h2>
+          </div>
+          <button class="btn-close" data-close="modal-techtree">X</button>
+        </div>
+        <div class="tech-banner" id="tech-banner">
+          <span>AVAILABLE Q-CORES: <strong id="tech-cores-avail">0</strong></span>
+          <span class="tech-passive" id="tech-passive-info">PASSIVE: +0% OUTPUT</span>
+        </div>
+        <div class="modal-body tech-grid" id="tech-list"></div>
+      </div>
+    </div>
+
+    <!-- Settings / Stats Modal -->
+    <div class="modal-backdrop hidden" id="modal-settings">
+      <div class="modal-card modal-lg">
+        <div class="modal-header">
+          <h2>GRID TELEMETRY &amp; RECORDS</h2>
+          <button class="btn-close" data-close="modal-settings">X</button>
+        </div>
+        <div class="modal-body settings-body">
+          <div class="settings-stats" id="settings-stats"></div>
+          <div class="hof-section">
+            <div class="hof-title">POWERED MEGAPROJECTS</div>
+            <div class="hof-list" id="projects-summary"></div>
+          </div>
+          <div class="settings-actions">
+            <button class="btn-secondary" id="btn-save-now">SAVE NOW</button>
+            <button class="btn-danger" id="btn-reset-save">HARD RESET</button>
+          </div>
+          <p class="settings-note">
+            AUTO-SAVES LOCALLY EVERY 10s &amp; ON PURCHASES. KEYS: [SPACE] CRANK · [E] OVERDRIVE · [V] VENT HEAT · [1/2/3] TABS.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scripts loaded in dependency order -->
+    <script src="js/config.js?v=2"></script>
+    <script src="js/state.js?v=2"></script>
+    <script src="js/simulation.js?v=2"></script>
+    <script src="js/audio.js?v=2"></script>
+    <script src="js/renderer.js?v=2"></script>
+    <script src="js/ui.js?v=2"></script>
+    <script src="js/main.js?v=2"></script>
+  </body>
+</html>
