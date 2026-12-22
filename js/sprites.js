@@ -12,14 +12,20 @@
   const P = 2; // 2 screen pixels per art pixel
   const INK = '#080c16';
 
-  function makePixelCtx(ctx, ox, oy) {
+  function makePixelCtx(ctx, ox, oy, scale = 1) {
     const baseX = Math.round(ox);
     const baseY = Math.round(oy);
+    const unit = P * scale;
 
-    // Draw filled pixel-grid rectangle
+    // Draw filled pixel-grid rectangle (snapped to crisp coordinates)
     const r = (gx, gy, gw, gh, color) => {
       ctx.fillStyle = color;
-      ctx.fillRect(baseX + gx * P, baseY + gy * P, gw * P, gh * P);
+      ctx.fillRect(
+        Math.round(baseX + gx * unit),
+        Math.round(baseY + gy * unit),
+        Math.max(1, Math.ceil(gw * unit)),
+        Math.max(1, Math.ceil(gh * unit))
+      );
     };
 
     // Draw outlined pixel-grid rectangle (1px dark ink border + fill)
@@ -42,8 +48,9 @@
       const sx = ix0 < ix1 ? 1 : -1;
       const sy = iy0 < iy1 ? 1 : -1;
       let err = dx - dy;
+      const tPx = Math.max(1, Math.ceil(thick * unit));
       while (true) {
-        ctx.fillRect(baseX + ix0 * P, baseY + iy0 * P, thick * P, thick * P);
+        ctx.fillRect(Math.round(baseX + ix0 * unit), Math.round(baseY + iy0 * unit), tPx, tPx);
         if (ix0 === ix1 && iy0 === iy1) break;
         const e2 = 2 * err;
         if (e2 > -dy) {
@@ -61,21 +68,23 @@
     const ring = (cx, cy, rad, color) => {
       ctx.fillStyle = color;
       const steps = Math.max(12, Math.round(rad * 7));
+      const dot = Math.max(1, Math.ceil(unit));
       for (let i = 0; i < steps; i++) {
         const a = (i / steps) * Math.PI * 2;
         const px = Math.round(cx + Math.cos(a) * rad);
         const py = Math.round(cy + Math.sin(a) * rad);
-        ctx.fillRect(baseX + px * P, baseY + py * P, P, P);
+        ctx.fillRect(Math.round(baseX + px * unit), Math.round(baseY + py * unit), dot, dot);
       }
     };
 
-    return { r, box, line, ring, baseX, baseY };
+    return { r, box, line, ring, baseX, baseY, unit };
   }
 
   // ================= FOREGROUND MANUAL GENERATOR (6 EVOLVING TIERS) =================
-  function drawManualGenerator(ctx, x, y, state, stats, crankAngle, crankKick, time) {
+  function drawManualGenerator(ctx, x, y, state, stats, crankAngle, crankKick, time, scale = 1) {
     const kick = Math.round(crankKick * 1.5);
-    const p = makePixelCtx(ctx, x, y);
+    const p = makePixelCtx(ctx, x, y, scale);
+    const U = p.unit;
     const coilLvl = state.upgrades.copperCoil || 0;
     const active = state.rpm > 5 || crankKick > 0.05 || stats.isOverdrive;
 
@@ -129,7 +138,7 @@
         p.r(-3, -35 + kick, 6, 5, '#ffffff');
         p.r(-1, -34 + kick, 2, 3, '#f59e0b'); // filament
         ctx.fillStyle = 'rgba(253, 224, 71, 0.22)';
-        ctx.fillRect(p.baseX - 9 * P, p.baseY + (-41 + kick) * P, 18 * P, 17 * P);
+        ctx.fillRect(p.baseX - 9 * U, p.baseY + (-41 + kick) * U, 18 * U, 17 * U);
       } else {
         p.r(-2, -34 + kick, 4, 3, '#334155');
       }
@@ -232,7 +241,7 @@
       const bob = Math.round(Math.sin(time * 6) * 2);
       // Glowing plasma core suspended between pylons
       ctx.fillStyle = 'rgba(192, 132, 252, 0.25)';
-      ctx.fillRect(p.baseX - 11 * P, p.baseY + (-47 + bob) * P, 22 * P, 20 * P);
+      ctx.fillRect(p.baseX - 11 * U, p.baseY + (-47 + bob) * U, 22 * U, 20 * U);
       p.ring(0, -37 + bob, 7, '#a855f7');
       p.ring(0, -37 + bob, 5, '#38bdf8');
       p.box(-3, -40 + bob, 6, 6, '#ffffff');
@@ -244,7 +253,7 @@
       p.box(-14, -30 + kick, 28, 6, '#1e1b4b');
       p.r(-12, -29 + kick, 24, 2, '#7e22ce');
       ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
-      ctx.fillRect(p.baseX - 14 * P, p.baseY + (-56 + bob) * P, 28 * P, 26 * P);
+      ctx.fillRect(p.baseX - 14 * U, p.baseY + (-56 + bob) * U, 28 * U, 26 * U);
       // Outer rotating Containment Ring
       p.ring(0, -43 + bob, 11, '#f59e0b');
       p.ring(0, -43 + bob, 8, '#c084fc');
@@ -262,8 +271,8 @@
   // ================= 10 DETAILED 16-BIT GENERATOR SPRITES =================
 
   // 1. Clockwork Crank Rig (Lower Yard)
-  function drawCrankRig(ctx, x, y, count, time) {
-    const p = makePixelCtx(ctx, x, y);
+  function drawCrankRig(ctx, x, y, count, time, scale = 1) {
+    const p = makePixelCtx(ctx, x, y, scale);
     // Wooden & riveted iron workbench
     p.box(-15, -5, 30, 5, '#475569');
     p.r(-14, -4, 28, 1, '#94a3b8');
@@ -294,8 +303,8 @@
   }
 
   // 2. Hydro Waterwheel Millhouse (Lower Yard)
-  function drawWaterwheel(ctx, x, y, count, time) {
-    const p = makePixelCtx(ctx, x, y);
+  function drawWaterwheel(ctx, x, y, count, time, scale = 1) {
+    const p = makePixelCtx(ctx, x, y, scale);
 
     // Stone Millhouse with pitched slate roof (left-back)
     p.box(-20, -24, 20, 21, '#475569');
@@ -346,8 +355,8 @@
   }
 
   // 3. Coal Steam Power Plant (Lower Yard)
-  function drawCoalPlant(ctx, x, y, count, time) {
-    const p = makePixelCtx(ctx, x, y);
+  function drawCoalPlant(ctx, x, y, count, time, scale = 1) {
+    const p = makePixelCtx(ctx, x, y, scale);
 
     // Twin Banded Brick Smokestacks (behind main hall)
     for (const sx of [-13, 6]) {
@@ -394,8 +403,8 @@
   }
 
   // 4. Wind Turbine Farm (Upper Ridge)
-  function drawWindFarm(ctx, x, y, count, weatherId, time) {
-    const p = makePixelCtx(ctx, x, y);
+  function drawWindFarm(ctx, x, y, count, weatherId, time, scale = 1) {
+    const p = makePixelCtx(ctx, x, y, scale);
     const rpm = weatherId === 'gale' ? 7.2 : weatherId === 'storm' ? 5.2 : 2.9;
     const specs = count >= 3
       ? [
@@ -443,8 +452,8 @@
   }
 
   // 5. Solar Mirror Array & Heliostat Tower (Upper Ridge)
-  function drawSolarArray(ctx, x, y, count, weatherId, time) {
-    const p = makePixelCtx(ctx, x, y);
+  function drawSolarArray(ctx, x, y, count, weatherId, time, scale = 1) {
+    const p = makePixelCtx(ctx, x, y, scale);
     const isFlare = weatherId === 'solar';
 
     // Central Heliostat Molten-Salt Receiver Tower
@@ -454,7 +463,7 @@
     // Glowing solar receiver crown
     const glowW = isFlare ? 16 : 12;
     ctx.fillStyle = isFlare ? 'rgba(253, 224, 71, 0.35)' : 'rgba(250, 204, 21, 0.18)';
-    ctx.fillRect(p.baseX - (glowW / 2) * P, p.baseY - 40 * P, glowW * P, 14 * P);
+    ctx.fillRect(p.baseX - (glowW / 2) * p.unit, p.baseY - 40 * p.unit, glowW * p.unit, 14 * p.unit);
     p.box(-5, -37, 10, 8, '#f59e0b');
     p.r(-4, -36, 8, 6, '#fde047');
     p.r(-2, -35, 4, 4, '#ffffff');
@@ -481,8 +490,8 @@
   }
 
   // 6. Geothermal Borehole Derrick (Lower Yard)
-  function drawGeothermal(ctx, x, y, count, time) {
-    const p = makePixelCtx(ctx, x, y);
+  function drawGeothermal(ctx, x, y, count, time, scale = 1) {
+    const p = makePixelCtx(ctx, x, y, scale);
 
     // Subterranean Magma Fissure Glowing Under Derrick
     p.box(-20, -4, 40, 5, '#450a0a');
@@ -521,8 +530,8 @@
   }
 
   // 7. Nuclear Fission Reactor (Upper Ridge — Iconic Twin Hyperbolic Cooling Towers)
-  function drawNuclear(ctx, x, y, count, time) {
-    const p = makePixelCtx(ctx, x, y);
+  function drawNuclear(ctx, x, y, count, time, scale = 1) {
+    const p = makePixelCtx(ctx, x, y, scale);
 
     // Twin Stepped Hyperbolic Concrete Cooling Towers
     for (const tx of [-15, 15]) {
@@ -554,7 +563,7 @@
     // Eerie Pulsing Cherenkov-Blue / Uranium-Green Reactor Core Viewport!
     const pulse = 0.65 + 0.35 * Math.sin(time * 4.5);
     ctx.fillStyle = `rgba(34, 197, 94, ${pulse * 0.35})`;
-    ctx.fillRect(p.baseX - 7 * P, p.baseY - 21 * P, 14 * P, 15 * P);
+    ctx.fillRect(p.baseX - 7 * p.unit, p.baseY - 21 * p.unit, 14 * p.unit, 15 * p.unit);
     p.box(-5, -19, 10, 11, '#052e16');
     p.r(-4, -18, 8, 9, '#16a34a');
     p.r(-3, -17, 6, 7, '#4ade80');
@@ -565,8 +574,8 @@
   }
 
   // 8. Tokamak Fusion Core (Upper Ridge)
-  function drawFusion(ctx, x, y, count, time) {
-    const p = makePixelCtx(ctx, x, y);
+  function drawFusion(ctx, x, y, count, time, scale = 1) {
+    const p = makePixelCtx(ctx, x, y, scale);
 
     // Armored Cryostat Platform + Twin Liquid Helium Tanks
     p.box(-22, -6, 44, 6, '#1e1b4b');
@@ -585,7 +594,7 @@
     // Cutaway Plasma Torus Window with Orbiting Superheated Plasma Sparks
     const cy = -17;
     ctx.fillStyle = 'rgba(192, 132, 252, 0.28)';
-    ctx.fillRect(p.baseX - 14 * P, p.baseY + (cy - 8) * P, 28 * P, 16 * P);
+    ctx.fillRect(p.baseX - 14 * p.unit, p.baseY + (cy - 8) * p.unit, 28 * p.unit, 16 * p.unit);
     p.box(-12, cy - 6, 24, 12, '#090d16');
     // Outer violet plasma donut
     p.r(-10, cy - 4, 20, 8, '#7e22ce');
@@ -609,8 +618,8 @@
   }
 
   // 9. Antimatter Annihilator (Upper Ridge)
-  function drawAntimatter(ctx, x, y, count, time) {
-    const p = makePixelCtx(ctx, x, y);
+  function drawAntimatter(ctx, x, y, count, time, scale = 1) {
+    const p = makePixelCtx(ctx, x, y, scale);
     const bob = Math.round(Math.sin(time * 5.5) * 2);
 
     // Obsidian Containment Base
@@ -632,7 +641,7 @@
     // Levitating Positron Annihilation Orb
     const cy = -24 + bob;
     ctx.fillStyle = 'rgba(244, 63, 94, 0.32)';
-    ctx.fillRect(p.baseX - 9 * P, p.baseY + (cy - 9) * P, 18 * P, 18 * P);
+    ctx.fillRect(p.baseX - 9 * p.unit, p.baseY + (cy - 9) * p.unit, 18 * p.unit, 18 * p.unit);
     p.ring(0, cy, 7, '#38bdf8');
     p.box(-5, cy - 5, 10, 10, '#be123c');
     p.r(-4, cy - 4, 8, 8, '#fb7185');
@@ -647,8 +656,8 @@
   }
 
   // 10. Orbital Dyson Swarm (Satellites in Upper Sky + Ground Rectenna Dish)
-  function drawDysonRectenna(ctx, x, y, count, stats, time) {
-    const p = makePixelCtx(ctx, x, y);
+  function drawDysonRectenna(ctx, x, y, count, stats, time, scale = 1) {
+    const p = makePixelCtx(ctx, x, y, scale);
     // Heavy Parabolic Microwave Receiver Dish
     p.box(-14, -5, 28, 5, '#334155');
     p.box(-4, -14, 8, 10, '#475569');
@@ -664,8 +673,8 @@
     p.box(-3, -31, 6, 4, pulse ? '#ffffff' : '#fde047');
   }
 
-  function drawDysonSatellite(ctx, sx, sy, time) {
-    const p = makePixelCtx(ctx, sx, sy);
+  function drawDysonSatellite(ctx, sx, sy, time, scale = 1) {
+    const p = makePixelCtx(ctx, sx, sy, scale);
     // Golden Solar Collector Wings with Blue PV Cells
     p.box(-13, -3, 10, 6, '#1d4ed8');
     p.r(-12, -2, 8, 4, '#38bdf8');

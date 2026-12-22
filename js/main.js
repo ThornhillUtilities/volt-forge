@@ -265,6 +265,9 @@
     });
 
     window.addEventListener('resize', () => renderer.resize());
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => renderer.resize(), 180);
+    });
 
     // Announce offline earnings if returning player
     if (state._offlineBonus) {

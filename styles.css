@@ -486,6 +486,7 @@ svg {
   overflow: hidden;
   background: #0a101e;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 #game-canvas {
@@ -493,6 +494,7 @@ svg {
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
+  touch-action: manipulation;
 }
 
 .telemetry-hud {
@@ -1795,27 +1797,38 @@ svg {
 @media (max-width: 960px) {
   html,
   body {
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
     height: auto;
+    width: 100%;
+    max-width: 100%;
     -webkit-overflow-scrolling: touch;
   }
   .app-shell {
     height: auto;
     min-height: 100dvh;
     width: 100%;
-    padding-bottom: env(safe-area-inset-bottom, 12px);
+    max-width: 100%;
+    overflow-x: hidden;
+    padding-bottom: env(safe-area-inset-bottom, 14px);
   }
   .main-layout {
     flex-direction: column;
     overflow: visible;
+    width: 100%;
+    max-width: 100%;
   }
-  .canvas-wrapper {
-    height: 46dvh;
-    min-height: 280px;
-    max-height: 440px;
-  }
+  .viewport-column,
   .upgrade-panel {
     width: 100%;
+    max-width: 100%;
+  }
+  .canvas-wrapper {
+    height: 40dvh;
+    min-height: 245px;
+    max-height: 360px;
+  }
+  .upgrade-panel {
     border-left: none;
     border-top: 3px solid var(--border-dark);
     box-shadow: none;
@@ -1833,24 +1846,35 @@ svg {
     order: 3;
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
+  }
+  .resource-strip:has(.stat-cores:not(.hidden)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .stat-pill,
   .stat-energy,
-  .stat-watts {
+  .stat-watts,
+  .stat-cores {
     min-width: 0;
-    padding: 4px 8px;
+    padding: 5px 8px;
+    overflow: hidden;
+  }
+  .stat-value {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .control-deck {
     flex-wrap: wrap;
     padding: 10px;
-    gap: 10px;
+    gap: 9px;
   }
   .btn-crank {
-    flex: 1 1 200px;
+    flex: 1 1 100%;
     min-width: 0;
-    height: 52px;
+    width: 100%;
+    height: 54px;
   }
   .throttle-control {
     flex: 1 1 100%;
@@ -1860,7 +1884,7 @@ svg {
     flex: 1 1 100%;
   }
   .mode-control {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .auto-control {
     flex-direction: row;
@@ -1870,66 +1894,346 @@ svg {
   }
 }
 
+/* Portrait phone ergonomics (<= 600px) */
 @media (max-width: 600px) {
+  .top-bar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .brand {
+    gap: 7px;
+    min-width: 0;
+  }
   .brand-emblem {
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
   }
   .brand-title {
-    font-size: 12px;
-    margin-bottom: 1px;
+    font-size: 11px;
+    margin-bottom: 0;
+    letter-spacing: 0.03em;
   }
   .brand-sub {
     display: none;
   }
   .header-actions {
     gap: 4px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
+    flex-shrink: 0;
   }
   .btn-icon {
-    padding: 6px 7px;
-    font-size: 9px;
+    padding: 5px 6px;
+    font-size: 8px;
+    gap: 3px;
+  }
+  .btn-icon-img {
+    padding: 3px 6px 3px 4px;
+  }
+  .px-btn-ico {
+    width: 15px;
+    height: 15px;
   }
   .stat-label {
-    font-size: 8px;
+    font-size: 7px;
+    white-space: nowrap;
   }
   .stat-value {
-    font-size: 11px;
+    font-size: 10px;
   }
-  .canvas-wrapper {
-    height: 43dvh;
-    min-height: 255px;
-    max-height: 380px;
-  }
-  .telemetry-hud {
-    top: 6px;
-    left: 6px;
-    right: 6px;
-    padding: 5px 8px;
-    gap: 8px;
-    justify-content: space-between;
-  }
-  .tele-item:nth-child(3) {
-    display: none;
-  }
+
+  /* Compact Tactical Strip above canvas */
   .tactical-strip {
     flex-direction: column;
     gap: 5px;
-    padding: 6px 8px;
+    padding: 5px 8px;
   }
   .demand-radar,
   .grid-card {
     flex: none;
     width: 100%;
+    padding: 5px 7px;
+  }
+  .demand-radar {
+    gap: 6px;
+  }
+  .demand-radar-top,
+  .demand-radar-mid {
+    font-size: 8px;
+    gap: 5px;
+  }
+  .demand-radar-bar {
+    min-width: 30px;
+  }
+  .btn-demand-nav {
+    padding: 2px 6px;
+    font-size: 9px;
+  }
+  .btn-demand-channel {
+    padding: 6px 7px;
+    font-size: 8px;
+  }
+  .grid-title {
+    font-size: 8px;
+  }
+  .grid-mult {
+    font-size: 9px;
+  }
+  .grid-rows {
+    font-size: 8px;
+    gap: 2px 8px;
+  }
+
+  /* Balanced Canvas height so Canvas + TURN CRANK fit together above the fold */
+  .canvas-wrapper {
+    height: 34dvh;
+    min-height: 225px;
+    max-height: 295px;
+  }
+  .telemetry-hud {
+    top: 5px;
+    left: 5px;
+    right: 5px;
+    padding: 4px 7px;
+    gap: 6px;
+    justify-content: space-between;
+  }
+  .tele-item {
+    min-width: 0;
+  }
+  .tele-item:nth-child(3) {
+    display: none;
+  }
+  .tele-lbl {
+    font-size: 7px;
+  }
+  .tele-val {
+    font-size: 9px;
+    white-space: nowrap;
+  }
+  .tele-heat-wrap {
+    width: 74px;
+    min-width: 68px;
+    gap: 2px;
+  }
+  .tele-heat-pct {
+    font-size: 7px;
+  }
+  .heat-bar {
+    height: 8px;
+  }
+  .tele-weather {
+    padding-left: 6px;
+    min-width: 0;
+    max-width: 86px;
+    overflow: hidden;
+  }
+  .tele-weather .tele-lbl,
+  .tele-weather .tele-val {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .overdrive-banner {
+    bottom: 6px;
+    max-width: calc(100% - 12px);
+    padding: 5px 8px;
+    font-size: 8px;
+    white-space: normal;
+    text-align: center;
+  }
+  .toast-container {
+    top: 42px;
+    width: calc(100% - 16px);
+  }
+  .toast {
+    font-size: 9px;
+    padding: 6px 10px;
+  }
+
+  /* Thumb-friendly Control Deck */
+  .control-deck {
+    padding: 8px;
+    gap: 8px;
+  }
+  .btn-crank {
+    height: 52px;
+    padding: 0 12px;
+  }
+  .crank-label {
+    font-size: 11px;
+  }
+  .crank-sub {
+    font-size: 9px;
   }
   .crank-hint {
     display: none;
+  }
+  .throttle-control {
+    padding: 7px 9px;
+    gap: 8px;
+  }
+  .slider-header {
+    font-size: 8px;
+  }
+  #overclock-slider {
+    height: 12px;
+  }
+  #overclock-slider::-webkit-slider-thumb {
+    width: 22px;
+    height: 24px;
+  }
+  .btn-vent {
+    padding: 9px 8px;
+    font-size: 8px;
+  }
+  .btn-mode {
+    padding: 8px 3px;
+    font-size: 8px;
+  }
+  .btn-overdrive {
+    padding: 9px 8px;
+    font-size: 9px;
+  }
+  .btn-auto {
+    padding: 8px 10px;
+    font-size: 9px;
+  }
+  .auto-sub {
+    font-size: 8px;
+    text-align: right;
+  }
+
+  /* Upgrade Panel & Cards on Narrow Phones */
+  .panel-tabs {
+    padding: 5px 5px 0;
+    gap: 3px;
+  }
+  .tab-btn {
+    padding: 6px 2px 7px;
+    font-size: 9px;
+    gap: 4px;
+  }
+  .tab-ico {
+    width: 26px;
+    height: 26px;
+  }
+  .specs-bar {
+    flex-wrap: wrap;
+    padding: 6px 8px;
+    gap: 5px;
+  }
+  .spec-chip {
+    font-size: 9px;
+    padding: 3px 6px;
+  }
+  .btn-buymult,
+  .btn-autobuy {
+    padding: 6px 8px;
+    font-size: 9px;
+  }
+  .contract-card {
+    margin: 7px 8px 0;
+    padding: 7px 9px;
+  }
+  .upgrade-list {
+    padding: 8px;
+    gap: 8px;
+  }
+  .upgrade-card {
+    padding: 9px;
+  }
+  .upg-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .upg-name {
+    font-size: 11px;
+  }
+  .upg-level {
+    font-size: 9px;
+    padding: 2px 5px;
+  }
+  .upg-bottom {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .btn-buy {
+    padding: 9px 12px;
+    font-size: 10px;
+    min-width: 84px;
+  }
+
+  /* Prestige Footer */
+  .prestige-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 9px 10px;
+  }
+  .prestige-actions {
+    width: 100%;
+  }
+  .btn-tech,
+  .btn-prestige {
+    flex: 1;
+    padding: 9px 8px;
+    text-align: center;
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    padding: 10px;
+  }
+  .modal-card {
+    max-height: 88dvh;
+  }
+  .modal-header {
+    padding: 10px 12px;
+  }
+  .modal-header h2 {
+    font-size: 11px;
+  }
+  .modal-body {
+    padding: 10px 12px;
+  }
+  .tech-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 8px 12px;
+    font-size: 10px;
   }
   .tech-grid {
     grid-template-columns: 1fr;
   }
   .settings-stats {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Extra-narrow phones (<= 380px, e.g. iPhone SE) */
+@media (max-width: 380px) {
+  .brand-title {
+    font-size: 10px;
+  }
+  .brand-emblem {
+    width: 26px;
+    height: 26px;
+  }
+  .btn-icon {
+    padding: 5px 5px;
+    font-size: 7px;
+  }
+  .px-btn-ico {
+    display: none;
+  }
+  .btn-icon-img {
+    padding: 5px 5px;
+  }
+  .tele-weather {
+    max-width: 68px;
+  }
+  .tele-heat-wrap {
+    width: 62px;
+    min-width: 58px;
   }
 }
