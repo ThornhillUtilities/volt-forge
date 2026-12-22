@@ -125,11 +125,12 @@
         if (res.ok) {
           audio.playBuy(res.bought >= 5 || res.gen.tier >= 6);
           const anchor = renderer.getCrankAnchor();
+          const slot = renderer.getGeneratorSlot(genId);
           renderer.spawnLightningBolt(
             anchor.x,
             anchor.y - 44,
-            renderer.width * (0.24 + res.gen.tier * 0.068),
-            renderer.getGroundY() - 25,
+            slot.x,
+            slot.y - 30,
             res.gen.accent
           );
           if (res.completedContract) {

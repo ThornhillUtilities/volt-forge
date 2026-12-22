@@ -69,14 +69,39 @@
     }
 
     getGroundY() {
-      return Math.floor(this.height * 0.78);
+      return Math.floor(this.height * 0.8);
+    }
+
+    getRidgeY() {
+      return Math.floor(this.height * 0.62);
     }
 
     getCrankAnchor() {
       return {
-        x: Math.floor(this.width * 0.15),
+        x: Math.floor(this.width * 0.13),
         y: this.getGroundY(),
       };
+    }
+
+    getGeneratorSlot(genId) {
+      const w = this.width;
+      const groundY = this.getGroundY();
+      const ridgeY = this.getRidgeY();
+      const slots = {
+        // Lower Industrial Yard (Front Row)
+        crankRig: { x: Math.floor(w * 0.28), y: groundY, layer: 'front' },
+        waterwheel: { x: Math.floor(w * 0.42), y: groundY, layer: 'front' },
+        coalPlant: { x: Math.floor(w * 0.58), y: groundY, layer: 'front' },
+        geothermal: { x: Math.floor(w * 0.74), y: groundY, layer: 'front' },
+        dyson: { x: Math.floor(w * 0.89), y: groundY, layer: 'front' },
+        // Upper Ridge Terrace (Back Row — zero overlap!)
+        windFarm: { x: Math.floor(w * 0.25), y: ridgeY, layer: 'ridge' },
+        solarArray: { x: Math.floor(w * 0.42), y: ridgeY, layer: 'ridge' },
+        nuclear: { x: Math.floor(w * 0.6), y: ridgeY, layer: 'ridge' },
+        fusion: { x: Math.floor(w * 0.77), y: ridgeY, layer: 'ridge' },
+        antimatter: { x: Math.floor(w * 0.91), y: ridgeY, layer: 'ridge' },
+      };
+      return slots[genId] || { x: Math.floor(w * 0.5), y: groundY, layer: 'front' };
     }
 
     spawnCrankEffect(info) {
@@ -255,46 +280,47 @@
         }
       }
 
-      // Ambient coal / geothermal / nuclear smoke puffs
-      if (Math.random() < cdt * 12) {
-        const groundY = this.getGroundY();
+      // Ambient coal / geothermal / nuclear smoke puffs anchored to exact sprite chimneys
+      if (Math.random() < cdt * 14) {
         if ((state.generators.coalPlant || 0) > 0) {
-          const x = this.width * 0.42;
+          const slot = this.getGeneratorSlot('coalPlant');
+          const chimneyX = slot.x + (Math.random() < 0.5 ? -19 : 19);
           this.smokePuffs.push({
-            x: x + (Math.random() < 0.5 ? -8 : 10),
-            y: groundY - 58,
+            x: chimneyX,
+            y: slot.y - 82,
             vx: state.weatherId === 'gale' ? 42 : 12,
             vy: -20 - Math.random() * 14,
             size: 6 + Math.random() * 5,
             color: '#64748b',
             life: 0,
-            maxLife: 1.8,
+            maxLife: 1.9,
           });
         }
         if ((state.generators.nuclear || 0) > 0) {
-          const x = this.width * 0.76;
+          const slot = this.getGeneratorSlot('nuclear');
+          const towerX = slot.x + (Math.random() < 0.5 ? -30 : 30);
           this.smokePuffs.push({
-            x: x + (Math.random() < 0.5 ? -14 : 14),
-            y: groundY - 62,
+            x: towerX,
+            y: slot.y - 82,
             vx: state.weatherId === 'gale' ? 35 : 8,
             vy: -24 - Math.random() * 12,
             size: 8 + Math.random() * 6,
             color: '#e2e8f0',
             life: 0,
-            maxLife: 2.1,
+            maxLife: 2.2,
           });
         }
         if ((state.generators.geothermal || 0) > 0) {
-          const x = this.width * 0.68;
+          const slot = this.getGeneratorSlot('geothermal');
           this.smokePuffs.push({
-            x,
-            y: groundY - 38,
+            x: slot.x + (Math.random() - 0.5) * 10,
+            y: slot.y - 74,
             vx: (Math.random() - 0.5) * 10,
             vy: -28 - Math.random() * 12,
             size: 5 + Math.random() * 4,
             color: '#fdba74',
             life: 0,
-            maxLife: 1.2,
+            maxLife: 1.3,
           });
         }
       }
@@ -346,26 +372,29 @@
       }
 
       // 1. 16-Bit Stepped Sky Gradient
-      this._drawSky(ctx, w, h, groundY, state, stats);
+      const ridgeY = this.getRidgeY();
+      this._drawSky(ctx, w, h, ridgeY, state, stats);
 
-      // 2. Orbital Dyson Swarm (if owned, high in sky!)
+      // 2. Orbital Dyson Swarm Satellites & Beams (if owned, high in sky!)
       if ((state.generators.dyson || 0) > 0) {
         this._drawDysonSwarm(ctx, w, groundY, state.generators.dyson, stats);
       }
 
-      // 3. Distant Mountains & Living Electrified City Skyline
-      this._drawMountainsAndCity(ctx, w, groundY, stats);
+      // 3. Distant Mountains & Living Electrified City Skyline behind Ridge
+      this._drawMountainsAndCity(ctx, w, ridgeY, stats);
 
-      // 4. Power Transmission Pylons & Flowing Energy Packets
+      // 4. Upper Industrial Ridge Terrace + Back-Row Generators
+      this._drawRidgeTerrace(ctx, w, ridgeY, groundY);
+      this._drawRidgeGenerators(ctx, state, stats);
+
+      // 5. Power Transmission Pylons & Flowing Energy Packets
       this._drawPowerLines(ctx, w, groundY, stats);
 
-      // 5. Pixel Ground & Subterranean Thermal Conduit
+      // 6. Pixel Ground & Subterranean Thermal Conduit
       this._drawGround(ctx, w, h, groundY, state, stats);
 
-      // 6. All Built Generator Structures across the Landscape
-      this._drawGenerators(ctx, w, groundY, state, stats);
-
-      // 7. Foreground Interactive Manual Crank / Dynamo Pad (Left)
+      // 7. Front-Row Industrial Yard Generators + Hero Manual Crank Pad
+      this._drawFrontGenerators(ctx, state, stats);
       this._drawManualGenerator(ctx, state, stats);
 
       // 8. Smoke Puffs, Sparks, Bolts
@@ -500,25 +529,43 @@
 
     _drawDysonSwarm(ctx, w, groundY, count, stats) {
       const numSats = Math.min(7, 2 + Math.floor(count / 2));
-      const beamTargetX = Math.floor(w * 0.91);
+      const rectenna = this.getGeneratorSlot('dyson');
+      const beamTargetX = rectenna.x;
+      const beamTargetY = rectenna.y - 58;
       for (let i = 0; i < numSats; i++) {
-        const sx = Math.floor(w * (0.28 + ((i * 0.11 + this.time * 0.018) % 0.65)));
-        const sy = Math.floor(groundY * (0.14 + (i % 2) * 0.09));
-        // Satellite pixel wings & core
-        ctx.fillStyle = '#f59e0b';
-        ctx.fillRect(sx - 12, sy - 3, 24, 6);
-        ctx.fillStyle = '#fde047';
-        ctx.fillRect(sx - 4, sy - 5, 8, 10);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(sx - 2, sy - 2, 4, 4);
-
-        // Golden microwave energy beam straight to ground rectenna
-        ctx.strokeStyle = stats.isOverdrive ? 'rgba(253, 224, 71, 0.55)' : 'rgba(250, 204, 21, 0.24)';
-        ctx.lineWidth = 2;
+        const sx = Math.floor(w * (0.22 + ((i * 0.12 + this.time * 0.016) % 0.72)));
+        const sy = Math.floor(this.height * (0.1 + (i % 2) * 0.08));
+        // Golden microwave energy beam straight down to ground Dyson Rectenna
+        ctx.strokeStyle = stats.isOverdrive
+          ? 'rgba(253, 224, 71, 0.55)'
+          : 'rgba(250, 204, 21, 0.25)';
+        ctx.lineWidth = stats.isOverdrive ? 3 : 2;
         ctx.beginPath();
-        ctx.moveTo(sx, sy + 5);
-        ctx.lineTo(beamTargetX, groundY - 34);
+        ctx.moveTo(sx, sy + 8);
+        ctx.lineTo(beamTargetX, beamTargetY);
         ctx.stroke();
+
+        VF.Sprites.drawDysonSatellite(ctx, sx, sy, this.time);
+      }
+    }
+
+    _drawRidgeTerrace(ctx, w, ridgeY, groundY) {
+      // Stepped 16-bit concrete retaining wall separating upper power ridge from lower yard
+      ctx.fillStyle = '#080c16';
+      ctx.fillRect(0, ridgeY - 2, w, 4);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, ridgeY, w, 6);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(0, ridgeY, w, 2);
+      ctx.fillStyle = '#141e33';
+      ctx.fillRect(0, ridgeY + 6, w, groundY - ridgeY - 6);
+      // Retaining wall concrete pilings & dark rock strata texture
+      ctx.fillStyle = '#1e293b';
+      for (let x = 18; x < w; x += 56) {
+        ctx.fillRect(x, ridgeY + 6, 8, groundY - ridgeY - 6);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(x + 8, ridgeY + 6, 3, groundY - ridgeY - 6);
+        ctx.fillStyle = '#1e293b';
       }
     }
 
@@ -658,306 +705,81 @@
 
     _drawManualGenerator(ctx, state, stats) {
       const { x, y } = this.getCrankAnchor();
-      const coilLvl = state.upgrades.copperCoil || 0;
-      const kickY = Math.round(this.crankKick * 3);
+      VF.Sprites.drawManualGenerator(
+        ctx,
+        x,
+        y,
+        state,
+        stats,
+        this.crankAngle,
+        this.crankKick,
+        this.time
+      );
 
-      // Concrete pad with hazard stripes
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(x - 42, y - 8, 84, 10);
-      ctx.fillStyle = '#f59e0b';
-      for (let sx = x - 38; sx < x + 36; sx += 12) {
-        ctx.fillRect(sx, y - 6, 6, 4);
-      }
-
-      // Base dynamo housing
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(x - 32, y - 48 + kickY, 64, 40);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(x - 30, y - 46 + kickY, 60, 36);
-
-      if (coilLvl < 7) {
-        // TIER 1-2: Copper Coil Hand Crank / Heavy Flywheel Dynamo
-        ctx.fillStyle = '#b45309';
-        ctx.fillRect(x - 24, y - 40 + kickY, 22, 24);
-        ctx.fillStyle = '#f59e0b';
-        for (let wy = y - 38 + kickY; wy < y - 18 + kickY; wy += 4) {
-          ctx.fillRect(x - 22, wy, 18, 2);
-        }
-
-        // Rotating Wheel / Crank Handle on right side
-        const cx = x + 12;
-        const cy = y - 28 + kickY;
-        const radius = coilLvl >= 3 ? 16 : 12;
-
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Spinning spokes / crank arm
-        const hx = Math.round(cx + Math.cos(this.crankAngle) * radius);
-        const hy = Math.round(cy + Math.sin(this.crankAngle) * radius);
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(hx, hy);
-        ctx.stroke();
-
-        // Wooden grip handle
-        ctx.fillStyle = '#dc2626';
-        ctx.fillRect(hx - 4, hy - 4, 8, 8);
-        ctx.fillStyle = '#fde047';
-        ctx.fillRect(cx - 3, cy - 3, 6, 6);
-
-        // Glowing indicator bulb on top
-        const bulbGlow = state.rpm > 10 || this.crankSpinVel > 1;
-        ctx.fillStyle = '#64748b';
-        ctx.fillRect(x - 16, y - 54 + kickY, 8, 8);
-        ctx.fillStyle = bulbGlow ? '#fde047' : '#334155';
-        ctx.fillRect(x - 18, y - 64 + kickY, 12, 10);
-        if (bulbGlow) {
-          ctx.fillStyle = 'rgba(253, 224, 71, 0.35)';
-          ctx.fillRect(x - 22, y - 68 + kickY, 20, 18);
-        }
-      } else if (coilLvl < 18) {
-        // TIER 3-4: Tesla Coil Tap Tower!
-        ctx.fillStyle = '#b45309';
-        ctx.fillRect(x - 10, y - 78 + kickY, 20, 32);
-        ctx.fillStyle = '#f59e0b';
-        for (let ty = y - 76 + kickY; ty < y - 48 + kickY; ty += 5) {
-          ctx.fillRect(x - 12, ty, 24, 2);
-        }
-        // Metallic Toroid Crown
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(x - 22, y - 90 + kickY, 44, 12);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(x - 18, y - 88 + kickY, 36, 4);
-        // Live crackling cyan aura
-        if (Math.sin(this.time * 18) > -0.3) {
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(x - 22, y - 84 + kickY);
-          ctx.lineTo(x - 32, y - 76 + kickY);
-          ctx.lineTo(x - 24, y - 68 + kickY);
-          ctx.moveTo(x + 22, y - 84 + kickY);
-          ctx.lineTo(x + 34, y - 74 + kickY);
-          ctx.stroke();
-        }
-      } else {
-        // TIER 5-6: Zero-Point Plasma Inductor Core!
-        const bob = Math.round(Math.sin(this.time * 5) * 4);
-        ctx.fillStyle = '#1e1b4b';
-        ctx.fillRect(x - 24, y - 54 + kickY, 48, 44);
-        ctx.fillStyle = '#c084fc';
-        ctx.fillRect(x - 16, y - 84 + bob, 32, 32);
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(x - 10, y - 78 + bob, 20, 20);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(x - 5, y - 73 + bob, 10, 10);
-        // Spinning orbital pips
-        for (let i = 0; i < 4; i++) {
-          const a = this.crankAngle * 0.7 + (i * Math.PI) / 2;
-          const ox = Math.round(x + Math.cos(a) * 26);
-          const oy = Math.round(y - 68 + bob + Math.sin(a) * 14);
-          ctx.fillStyle = '#fde047';
-          ctx.fillRect(ox - 3, oy - 3, 6, 6);
-        }
-      }
-
-      // Label plate
+      // Label plate under foreground crank pad
       ctx.font = '8px "Silkscreen", monospace';
       ctx.textAlign = 'center';
+      ctx.fillStyle = '#04070d';
+      ctx.fillText(stats.crankTier.name, x + 1, y + 13);
       ctx.fillStyle = '#fde047';
       ctx.fillText(stats.crankTier.name, x, y + 12);
     }
 
-    _drawGenerators(ctx, w, groundY, state, stats) {
+    _drawRidgeGenerators(ctx, state, stats) {
       const g = state.generators;
-
-      // 1. Clockwork Crank Rig (x = 0.27)
-      if ((g.crankRig || 0) > 0) {
-        const x = Math.floor(w * 0.27);
-        ctx.fillStyle = '#78350f';
-        ctx.fillRect(x - 14, groundY - 26, 28, 26);
-        ctx.fillStyle = '#f59e0b';
-        ctx.fillRect(x - 10, groundY - 22, 20, 14);
-        const a = this.time * 5;
-        ctx.fillStyle = '#fde047';
-        ctx.fillRect(Math.round(x + Math.cos(a) * 8) - 2, Math.round(groundY - 15 + Math.sin(a) * 8) - 2, 5, 5);
-        this._drawUnitBadge(ctx, x, groundY - 32, `x${g.crankRig}`, '#f59e0b');
-      }
-
-      // 2. Hydro Waterwheel (x = 0.34)
-      if ((g.waterwheel || 0) > 0) {
-        const x = Math.floor(w * 0.34);
-        // Rushing water canal
-        ctx.fillStyle = '#0284c7';
-        ctx.fillRect(x - 22, groundY - 6, 44, 8);
-        ctx.fillStyle = '#7dd3fc';
-        ctx.fillRect(x - 18 + (Math.floor(this.time * 30) % 16), groundY - 5, 10, 3);
-        // Rotating wooden millwheel
-        const cy = groundY - 18;
-        ctx.strokeStyle = '#92400e';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(x, cy, 14, 0, Math.PI * 2);
-        ctx.stroke();
-        for (let i = 0; i < 6; i++) {
-          const a = this.time * 3.2 + (i * Math.PI) / 3;
-          ctx.strokeStyle = '#d97706';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(x, cy);
-          ctx.lineTo(x + Math.cos(a) * 15, cy + Math.sin(a) * 15);
-          ctx.stroke();
-        }
-        this._drawUnitBadge(ctx, x, groundY - 38, `x${g.waterwheel}`, '#38bdf8');
-      }
-
-      // 3. Coal Steam Plant (x = 0.42)
-      if ((g.coalPlant || 0) > 0) {
-        const x = Math.floor(w * 0.42);
-        // Twin brick smokestacks
-        ctx.fillStyle = '#7f1d1d';
-        ctx.fillRect(x - 14, groundY - 58, 9, 32);
-        ctx.fillRect(x + 5, groundY - 54, 9, 28);
-        ctx.fillStyle = '#991b1b';
-        ctx.fillRect(x - 22, groundY - 30, 44, 30);
-        // Glowing furnace windows
-        const flicker = Math.sin(this.time * 16) > 0 ? '#fde047' : '#f97316';
-        ctx.fillStyle = flicker;
-        ctx.fillRect(x - 14, groundY - 18, 10, 10);
-        ctx.fillRect(x + 4, groundY - 18, 10, 10);
-        this._drawUnitBadge(ctx, x, groundY - 64, `x${g.coalPlant}`, '#fb923c');
-      }
-
-      // 4. Wind Turbine Farm (x = 0.51)
       if ((g.windFarm || 0) > 0) {
-        const x = Math.floor(w * 0.51);
-        const rpm = state.weatherId === 'gale' ? 7.5 : 3.2;
-        const towers = Math.min(2, g.windFarm);
-        for (let t = 0; t < towers; t++) {
-          const tx = x + (t === 0 ? -10 : 12);
-          const th = t === 0 ? 64 : 52;
-          ctx.fillStyle = '#cbd5e1';
-          ctx.fillRect(tx - 2, groundY - th, 4, th);
-          const hy = groundY - th;
-          for (let b = 0; b < 3; b++) {
-            const a = this.time * rpm + t + (b * Math.PI * 2) / 3;
-            ctx.strokeStyle = '#f8fafc';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.moveTo(tx, hy);
-            ctx.lineTo(tx + Math.cos(a) * 18, hy + Math.sin(a) * 18);
-            ctx.stroke();
-          }
-          ctx.fillStyle = '#38bdf8';
-          ctx.fillRect(tx - 3, hy - 3, 6, 6);
-        }
-        this._drawUnitBadge(ctx, x, groundY - 84, `x${g.windFarm}`, '#e2e8f0');
+        const s = this.getGeneratorSlot('windFarm');
+        VF.Sprites.drawWindFarm(ctx, s.x, s.y, g.windFarm, state.weatherId, this.time);
+        this._drawUnitBadge(ctx, s.x, s.y - 98, `WIND x${g.windFarm}`, '#e2e8f0');
       }
-
-      // 5. Solar Mirror Array (x = 0.60)
       if ((g.solarArray || 0) > 0) {
-        const x = Math.floor(w * 0.6);
-        // Heliostat receiver tower
-        ctx.fillStyle = '#64748b';
-        ctx.fillRect(x - 3, groundY - 46, 6, 46);
-        ctx.fillStyle = state.weatherId === 'solar' ? '#ffffff' : '#fde047';
-        ctx.fillRect(x - 7, groundY - 54, 14, 10);
-        // Angled solar panels
-        for (let p = -1; p <= 1; p += 2) {
-          const px = x + p * 18;
-          ctx.fillStyle = '#1d4ed8';
-          ctx.fillRect(px - 10, groundY - 14, 20, 10);
-          ctx.fillStyle = '#38bdf8';
-          ctx.fillRect(px - 8, groundY - 12, 16, 2);
-          ctx.fillRect(px - 8, groundY - 8, 16, 2);
-        }
-        this._drawUnitBadge(ctx, x, groundY - 60, `x${g.solarArray}`, '#fde047');
+        const s = this.getGeneratorSlot('solarArray');
+        VF.Sprites.drawSolarArray(ctx, s.x, s.y, g.solarArray, state.weatherId, this.time);
+        this._drawUnitBadge(ctx, s.x, s.y - 82, `SOLAR x${g.solarArray}`, '#fde047');
       }
-
-      // 6. Geothermal Borehole (x = 0.68)
-      if ((g.geothermal || 0) > 0) {
-        const x = Math.floor(w * 0.68);
-        // Glowing magma fissure
-        ctx.fillStyle = '#ea580c';
-        ctx.fillRect(x - 16, groundY - 4, 32, 6);
-        ctx.fillStyle = '#fde047';
-        ctx.fillRect(x - 8, groundY - 3, 16, 3);
-        // Steel drilling rig
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(x - 12, groundY - 38, 4, 38);
-        ctx.fillRect(x + 8, groundY - 38, 4, 38);
-        ctx.fillRect(x - 12, groundY - 38, 24, 5);
-        ctx.fillStyle = '#f97316';
-        ctx.fillRect(x - 4, groundY - 32, 8, 28);
-        this._drawUnitBadge(ctx, x, groundY - 46, `x${g.geothermal}`, '#ef4444');
-      }
-
-      // 7. Nuclear Fission Reactor (x = 0.76)
       if ((g.nuclear || 0) > 0) {
-        const x = Math.floor(w * 0.76);
-        // Twin cooling towers
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(x - 22, groundY - 58, 16, 58);
-        ctx.fillRect(x + 6, groundY - 58, 16, 58);
-        ctx.fillStyle = '#64748b';
-        ctx.fillRect(x - 24, groundY - 14, 20, 14);
-        ctx.fillRect(x + 4, groundY - 14, 20, 14);
-        // Containment dome glowing Cherenkov cyan/green
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(x - 9, groundY - 34, 18, 34);
-        const pulse = 0.65 + 0.35 * Math.sin(this.time * 4);
-        ctx.fillStyle = `rgba(34, 197, 94, ${pulse})`;
-        ctx.fillRect(x - 5, groundY - 26, 10, 14);
-        this._drawUnitBadge(ctx, x, groundY - 66, `x${g.nuclear}`, '#4ade80');
+        const s = this.getGeneratorSlot('nuclear');
+        VF.Sprites.drawNuclear(ctx, s.x, s.y, g.nuclear, this.time);
+        this._drawUnitBadge(ctx, s.x, s.y - 88, `NUCLEAR x${g.nuclear}`, '#4ade80');
       }
-
-      // 8. Tokamak Fusion Core (x = 0.84)
       if ((g.fusion || 0) > 0) {
-        const x = Math.floor(w * 0.84);
-        ctx.fillStyle = '#1e1b4b';
-        ctx.fillRect(x - 20, groundY - 36, 40, 36);
-        // Glowing plasma torus
-        const cy = groundY - 22;
-        ctx.strokeStyle = '#c084fc';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.ellipse(x, cy, 15, 9, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(x, cy, 15, 9, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        this._drawUnitBadge(ctx, x, groundY - 46, `x${g.fusion}`, '#c084fc');
+        const s = this.getGeneratorSlot('fusion');
+        VF.Sprites.drawFusion(ctx, s.x, s.y, g.fusion, this.time);
+        this._drawUnitBadge(ctx, s.x, s.y - 72, `FUSION x${g.fusion}`, '#c084fc');
       }
+      if ((g.antimatter || 0) > 0) {
+        const s = this.getGeneratorSlot('antimatter');
+        VF.Sprites.drawAntimatter(ctx, s.x, s.y, g.antimatter, this.time);
+        this._drawUnitBadge(ctx, s.x, s.y - 82, `ANTI x${g.antimatter}`, '#fb7185');
+      }
+    }
 
-      // 9. Antimatter Annihilator + 10. Dyson Rectenna Dish (x = 0.92)
-      if ((g.antimatter || 0) > 0 || (g.dyson || 0) > 0) {
-        const x = Math.floor(w * 0.92);
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(x - 16, groundY - 34, 32, 34);
-        if ((g.antimatter || 0) > 0) {
-          const bob = Math.round(Math.sin(this.time * 6) * 3);
-          ctx.fillStyle = '#f43f5e';
-          ctx.fillRect(x - 8, groundY - 56 + bob, 16, 16);
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(x - 4, groundY - 52 + bob, 8, 8);
-          this._drawUnitBadge(ctx, x, groundY - 68, `x${g.antimatter}`, '#f43f5e');
-        }
-        if ((g.dyson || 0) > 0) {
-          // Ground Dyson Rectenna collector dish
-          ctx.fillStyle = '#facc15';
-          ctx.fillRect(x - 14, groundY - 36, 28, 4);
-          ctx.fillStyle = '#fde047';
-          ctx.fillRect(x - 4, groundY - 44, 8, 8);
-          this._drawUnitBadge(ctx, x, groundY - 82, `DYSON x${g.dyson}`, '#fde047');
-        }
+    _drawFrontGenerators(ctx, state, stats) {
+      const g = state.generators;
+      if ((g.crankRig || 0) > 0) {
+        const s = this.getGeneratorSlot('crankRig');
+        VF.Sprites.drawCrankRig(ctx, s.x, s.y, g.crankRig, this.time);
+        this._drawUnitBadge(ctx, s.x, s.y - 54, `RIG x${g.crankRig}`, '#f59e0b');
+      }
+      if ((g.waterwheel || 0) > 0) {
+        const s = this.getGeneratorSlot('waterwheel');
+        VF.Sprites.drawWaterwheel(ctx, s.x, s.y, g.waterwheel, this.time);
+        this._drawUnitBadge(ctx, s.x, s.y - 66, `HYDRO x${g.waterwheel}`, '#38bdf8');
+      }
+      if ((g.coalPlant || 0) > 0) {
+        const s = this.getGeneratorSlot('coalPlant');
+        VF.Sprites.drawCoalPlant(ctx, s.x, s.y, g.coalPlant, this.time);
+        this._drawUnitBadge(ctx, s.x, s.y - 88, `COAL x${g.coalPlant}`, '#fb923c');
+      }
+      if ((g.geothermal || 0) > 0) {
+        const s = this.getGeneratorSlot('geothermal');
+        VF.Sprites.drawGeothermal(ctx, s.x, s.y, g.geothermal, this.time);
+        this._drawUnitBadge(ctx, s.x, s.y - 84, `GEO x${g.geothermal}`, '#ef4444');
+      }
+      if ((g.dyson || 0) > 0) {
+        const s = this.getGeneratorSlot('dyson');
+        VF.Sprites.drawDysonRectenna(ctx, s.x, s.y, g.dyson, stats, this.time);
+        this._drawUnitBadge(ctx, s.x, s.y - 68, `DYSON x${g.dyson}`, '#fde047');
       }
     }
 
